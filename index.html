@@ -53,6 +53,16 @@ button.danger{background:transparent;color:#ff6b6b;border:2px solid #ff6b6b;padd
 .lienbox{display:flex;gap:8px}
 .lienbox input{flex:1}
 
+.boutons-duo button {
+  border: 2px solid transparent;
+}
+
+.boutons-duo button.on {
+  border-color: var(--orange);
+  background: var(--bg3);
+  color: var(--muted);
+}
+
 /* Choix de vote */
 .choix{display:flex;gap:6px}
 .choix button{background:var(--bg3);color:var(--txt);flex:1}
@@ -99,7 +109,12 @@ tr.total td{font-weight:800;border-top:2px solid var(--orange)}
   .card{background:#fff;border:1px solid #999}
   h2{color:#000}
   th{background:#eee;color:#000}
-  td.oui{background:#cfeccf;color:#000}
+  td.oui,
+    .choix button[data-v="oui"],
+    .choix button.sel.oui {
+      color: #fff !important;
+      -webkit-text-fill-color: #fff !important;
+}
   td.peut{background:#fff3b0;color:#000}
   td.non{background:#f5c6c6;color:#000}
   th.gagnant,td.gagnant,th.egalite,td.egalite{background:#fff;color:#000}
@@ -111,7 +126,7 @@ tr.total td{font-weight:800;border-top:2px solid var(--orange)}
   /* Header : titre centré, compte en dessous */
   header {
     flex-direction: column;
-    justify-content: center;
+    justify-content: left;
     gap: 8px;
     text-align: center;
   }
