@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ENSEMBLE – Sondages</title>
+<!-- Icône pour téléphone / écran d’accueil -->
+<link rel="apple-touch-icon" href="favicon.png">
+
+<!-- Favicon affiché dans l’onglet du navigateur -->
+<link rel="icon" type="image/png" href="favicon.png">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@300;600&family=Bebas+Neue&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -16,10 +21,12 @@
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--txt)}
 h1{font-family:'Bebas Neue',sans-serif;font-weight:400;font-size:45px;margin:0;color:var(--rose);letter-spacing:1.5px;line-height:1;cursor:pointer}
-header{background:var(--bg2);padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:6px solid;border-image:linear-gradient(90deg,var(--rose),var(--orange),var(--jaune)) 1}
+header{background:var(--bg);padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:6px solid;border-image:linear-gradient(90deg,var(--rose),var(--orange),var(--jaune)) 1}
 #userbox{display:flex;gap:10px;align-items:center;font-size:.85rem;color:var(--muted)}
 main{max-width:900px;margin:20px auto;padding:0 14px}
-footer{text-align:center;color:var(--muted);font-size:.8rem;padding:20px}
+footer{text-align:center;color:var(--mute);font-size:.85rem;padding:20px 16px 28px}
+footer .sep{color:var(--gate);margin:0 6px}
+footer .hl{color:var(--title)}
 .card{background:var(--bg2);border-radius:12px;padding:18px;margin-bottom:16px;border-left:5px solid var(--rose)}
 .card.jaune{border-left-color:var(--jaune)}
 h2{margin:0 0 10px;color:var(--jaune)}
@@ -77,6 +84,14 @@ tr.total td{font-weight:800;border-top:2px solid var(--orange)}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--bg3);padding:10px 16px;border-radius:8px;display:none;z-index:9}
 #toast.err{background:#b03a3a}
 
+.logo {
+  width: 1em;
+  height: 1em;
+  object-fit: contain;
+  vertical-align: middle;
+  margin-right: 0.25em;
+}
+
 @media print{
   body{background:#fff;color:#000}
   header,.noprint,footer{display:none!important}
@@ -87,13 +102,19 @@ tr.total td{font-weight:800;border-top:2px solid var(--orange)}
   td.peut{background:#fff3b0;color:#000}
   td.non{background:#f5c6c6;color:#000}
   th.gagnant,td.gagnant,th.egalite,td.egalite{background:#fff;color:#000}
+
 }
 </style>
 </head>
 <body>
-<header><h1 onclick="goHome()">📅 Ensemble</h1><div id="userbox"></div></header>
-<main id="app"></main>
-<footer>Gratuit · Sans pub · Sur invitation seulement</footer>
+<header>
+  <h1 onclick="goHome()">
+    <img src="favicon.png" alt="" class="logo">
+    Ensemble
+  </h1>
+  <div id="userbox"></div>
+</header>
+<footer id="footerInfo"></footer>
 <div id="toast"></div>
 
 <script>
@@ -104,6 +125,10 @@ const CONFIG = {
   INVITE_EMAIL: 'invite@ensemble.app',
   INVITE_PASSWORD: '12345678'
 };
+
+const CREATOR = 'MartyBo'; //Nom du créateur à afficher dans le pied de page
+const VERSION = '1.30.1'; //Version de l'application à afficher dans le pied de page
+$('#footerInfo').innerHTML = 'Créé par <span class="hl">' + CREATOR + '</span> <span class="sep">|</span> Version <span class="hl">' + VERSION + '</span>' //Mettre à jour le pied de page avec le nom du créateur et la version de l'application
 
 /* ================= Outils ================= */
 const $ = s => document.querySelector(s);
