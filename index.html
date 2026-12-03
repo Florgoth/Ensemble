@@ -257,8 +257,17 @@ const lienLecture = id => `${base()}?r=${id}`;
 function toast(m, err){ const t=$('#toast'); t.textContent=m; t.className=err?'err':''; t.style.display='block'; setTimeout(()=>t.style.display='none',3500); }
 function goHome(){ location.href = base(); }
 function libelle(kind, label){
-  if(kind==='dates'){ const d=new Date(label); if(!isNaN(d)) return d.toLocaleString('fr-CA',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}); }
-  return label;
+if (kind === 'dates') {
+  const d = new Date(label);
+  if (!isNaN(d)) {
+    return d.toLocaleDateString('fr-CA', {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric'
+    });
+  }
+}  return label;
 }
 function copierChamp(id,btn){
   const champ=document.getElementById(id);
@@ -494,7 +503,7 @@ function addOpt(){
   d.className = 'opt';
   d.innerHTML =
     (mode==='dates'
-      ? '<input type="datetime-local" class="o">'
+      ? '<input type="date" class="o" lang="fr-CA">'
       : '<input type="text" class="o" placeholder="Option">')
     + '<button type="button" class="danger" onclick="this.parentNode.remove()">✕</button>';
   $('#options').appendChild(d);
