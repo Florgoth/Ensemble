@@ -1,2 +1,2 @@
 # Ensemble
-Planificateur de sondage
+Planificateur de scrutins / votes
