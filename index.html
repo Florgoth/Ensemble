@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ENSEMBLE – Sondages</title>
+<title>ENSEMBLE – Scrutins/Votes</title>
 <!-- Icône pour téléphone / écran d’accueil -->
 <link rel="apple-touch-icon" href="favicon.png">
 
 <!-- Favicon affiché dans l’onglet du navigateur -->
 <link rel="icon" type="image/png" href="favicon.png">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@300;600&family=Bebas+Neue&display=swap" rel="stylesheet">
+
 <style>
 :root{
   --bg:#1f1f24; --bg2:#2a2a31; --bg3:#3a3a44; --black:#121114;
@@ -103,6 +104,66 @@ tr.total td{font-weight:800;border-top:2px solid var(--orange)}
   td.non{background:#f5c6c6;color:#000}
   th.gagnant,td.gagnant,th.egalite,td.egalite{background:#fff;color:#000}
 
+}
+
+/* Lisibilité sur téléphone */
+@media (max-width: 600px) {
+  header {
+    padding: 10px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  h1 {
+    font-size: 34px;
+  }
+
+  .logo {
+    height: 32px;
+    width: auto;
+  }
+
+  #userbox {
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 0.75rem;
+  }
+
+  #userbox button {
+    padding: 7px 9px;
+    font-size: 0.8rem;
+  }
+
+  main {
+    margin: 12px auto;
+    padding: 0 8px;
+  }
+
+  .card {
+    padding: 12px;
+  }
+
+  /* Le tableau reste lisible : faites-le glisser de côté */
+  .table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .table-wrap table {
+    min-width: 520px;
+  }
+
+  td.oui {
+  color: #fff;
+  font-weight: 700;
+}
+
+.choix button.sel.oui {
+  background: #2e8b3d;
+  color: #fff;
+}
 }
 </style>
 </head>
@@ -312,7 +373,7 @@ async function deconnexion(){ await Auth.signOut(); goHome(); }
 let authMode='in';
 function vueConnexion(){
   app.innerHTML = `<div class="card"><h2>${authMode==='in'?'Connexion':'Créer un compte'}</h2>
-    <p class="muted">Pour <b>créer</b> des sondages. Les invités votent sans compte.</p>
+    <p class="muted">Pour <b>créer</b> des scrutins. Les invités votent sans compte.</p>
     ${authMode==='up'?'<label>Nom</label><input id="aNom">':''}
     <label>Courriel</label><input id="aEmail" type="email" autocomplete="email">
     <label>Mot de passe</label><input id="aPass" type="password" autocomplete="current-password">
@@ -334,7 +395,7 @@ async function soumettreAuth(){
 /* ================= Accueil : création ================= */
 let mode='dates';
 async function vueAccueil(){
-  app.innerHTML = `<div class="card"><h2>Créer un sondage</h2>
+  app.innerHTML = `<div class="card"><h2>Créer un scrutin</h2>
     <label>Titre</label><input id="titre" placeholder="Ex. : Souper d'équipe">
     <label>Description (facultatif)</label><textarea id="desc" rows="2"></textarea>
     <div class="row">
@@ -355,20 +416,20 @@ async function vueAccueil(){
     <label>Mot de passe pour lecture seule (voir les résultats)</label>
     <input id="motLecture" autocomplete="off" placeholder="ex. : resultats2026">
 
-    <button id="btnCreer" type="button" onclick="creer()" style="margin-top:14px">Créer le sondage ➜</button>
+    <button id="btnCreer" type="button" onclick="creer()" style="margin-top:14px">Créer le scrutin ➜</button>
   </div>
-  <div class="card jaune" id="mesSondages"><h2>Mes sondages</h2><p class="muted">Chargement…</p></div>`;
+  <div class="card jaune" id="messcrutins"><h2>Mes scrutins</h2><p class="muted">Chargement…</p></div>`;
 
   setMode(mode);
   try{
     const polls = await api('/polls?select=id,title,created_at,closed&order=created_at.desc');
-    $('#mesSondages').innerHTML = '<h2>Mes sondages</h2>' + (polls.length ? polls.map(s=>`
+    $('#messcrutins').innerHTML = '<h2>Mes scrutins</h2>' + (polls.length ? polls.map(s=>`
       <div class="row" style="padding:8px 0;border-bottom:1px solid var(--bg3)">
         <div><b>${esc(s.title)}</b> ${s.closed?'<span class="tag">fermé</span>':''}
           <div class="muted">${new Date(s.created_at).toLocaleDateString('fr-CA')}</div></div>
         <button class="jaune" onclick="location.search='?p=${s.id}'">Ouvrir</button>
         <button class="danger" onclick="supprimer('${s.id}')">Supprimer</button>
-      </div>`).join('') : '<p class="muted">Aucun sondage pour l\'instant.</p>');
+      </div>`).join('') : '<p class="muted">Aucun scrutin pour l\'instant.</p>');
   }catch(e){ toast(e.message,true); }
 }
 function setMode(m){
@@ -412,7 +473,7 @@ async function creer(){
   }catch(e){ toast(e.message,true); }
 }
 async function supprimer(id){
-  if(!confirm('Supprimer ce sondage et toutes ses réponses ?')) return;
+  if(!confirm('Supprimer ce scrutin et toutes ses réponses ?')) return;
   try{ await api('/polls?id=eq.'+id,{method:'DELETE'}); vueAccueil(); }catch(e){ toast(e.message,true); }
 }
 
@@ -510,7 +571,7 @@ function exportCSV(){
 let LECT_ID='', LECT_WORD='';
 function vueLecture(pollId){
   LECT_ID=pollId; AUTO=false; AUTO_FN=null; arreterAuto();
-  app.innerHTML=`<div class="card"><h2>Résultats du sondage</h2>
+  app.innerHTML=`<div class="card"><h2>Résultats du scrutin</h2>
     <label>Mot de passe de lecture</label><input id="motL" autocomplete="off">
     <div style="margin-top:14px"><button id="btnL" onclick="ouvrirLecture()">Voir les résultats</button></div></div>`;
 }
@@ -558,11 +619,11 @@ function rendreLecture(d){
 let choix={}, VOTE=null, VOTE_ID='', VOTE_WORD='';
 function vueVote(pollId){
   VOTE_ID=pollId; choix={};
-  app.innerHTML=`<div class="card"><h2>Accès au sondage</h2>
+  app.innerHTML=`<div class="card"><h2>Accès au scrutin</h2>
     <label>Mot de passe de vote</label><input id="mot" autocomplete="off">
-    <div style="margin-top:14px"><button id="btnMot" onclick="ouvrirSondage()">Entrer</button></div></div>`;
+    <div style="margin-top:14px"><button id="btnMot" onclick="ouvrirscrutin()">Entrer</button></div></div>`;
 }
-async function ouvrirSondage(){
+async function ouvrirscrutin(){
   VOTE_WORD=$('#mot').value.trim();
   if(!VOTE_WORD) return toast('Entrez le mot de passe de vote',true);
   const btn=$('#btnMot'); btn.disabled=true;
@@ -575,7 +636,7 @@ function afficherVote(){
   const v=VOTE;
   app.innerHTML=`<div class="card"><h2>${esc(v.title)}</h2>
     <p class="muted">${esc(v.description)} — par ${esc(v.creator_name)}</p>
-    ${v.closed?'<p><span class="tag">Sondage fermé</span></p>':''}
+    ${v.closed?'<p><span class="tag">scrutin fermé</span></p>':''}
     <label>Votre nom</label><input id="rNom" ${v.closed?'disabled':''}>
     ${v.options.map(o=>`<div style="margin-top:14px"><b>${esc(libelle(v.kind,o.label))}</b>
       <div class="choix" data-o="${o.id}">
