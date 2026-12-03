@@ -108,63 +108,95 @@ tr.total td{font-weight:800;border-top:2px solid var(--orange)}
 
 /* Lisibilité sur téléphone */
 @media (max-width: 600px) {
+  /* Header : titre centré, compte en dessous */
   header {
-    padding: 10px;
+    flex-direction: column;
+    justify-content: center;
     gap: 8px;
-    flex-wrap: wrap;
+    text-align: center;
   }
 
   h1 {
-    font-size: 34px;
-  }
-
-  .logo {
-    height: 32px;
-    width: auto;
+    font-size: 36px;
   }
 
   #userbox {
-    min-width: 0;
-    max-width: 100%;
-    flex-wrap: wrap;
-    gap: 6px;
-    font-size: 0.75rem;
+    width: 100%;
+    justify-content: center;
+    flex-wrap: nowrap;
+    font-size: 0.78rem;
+  }
+
+  #userbox span {
+    max-width: 55vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   #userbox button {
-    padding: 7px 9px;
+    flex: 0 0 auto;
+    padding: 7px 10px;
     font-size: 0.8rem;
   }
 
-  main {
-    margin: 12px auto;
-    padding: 0 8px;
+  /* Mes sondages : titre sur une ligne, boutons côte à côte */
+  #mesSondages .row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
   }
 
-  .card {
-    padding: 12px;
+  #mesSondages .row > div {
+    grid-column: 1 / -1;
+    min-width: 0;
   }
 
-  /* Le tableau reste lisible : faites-le glisser de côté */
+  #mesSondages .row button {
+    width: 100%;
+    padding: 8px 6px;
+    font-size: 0.85rem;
+    white-space: nowrap;
+  }
+
+  /* Barre de boutons dans un scrutin : grille régulière */
+  .card .row.noprint {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .card .row.noprint button {
+    width: 100%;
+    min-width: 0;
+    padding: 9px 6px;
+    font-size: 0.82rem;
+    line-height: 1.2;
+  }
+
+  /* Tableau : garder les colonnes lisibles et figer les noms */
   .table-wrap {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
   }
 
   .table-wrap table {
-    min-width: 520px;
+    min-width: 480px;
   }
 
-  td.oui {
-  color: #fff;
-  font-weight: 700;
+  .table-wrap th:first-child,
+  .table-wrap td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--bg3);
+  }
+
+  .table-wrap td:first-child {
+    background: var(--bg2);
+  }
 }
 
-.choix button.sel.oui {
-  background: #2e8b3d;
-  color: #fff;
-}
-}
 </style>
 </head>
 <body>
@@ -192,7 +224,7 @@ const CONFIG = {
 };
 
 const CREATOR = 'Martin Beaulieu'; //Nom du créateur à afficher dans le pied de page
-const VERSION = '1.8.1'; //Version de l'application à afficher dans le pied de page
+const VERSION = '1.9.1'; //Version de l'application à afficher dans le pied de page
 const $ = s => document.querySelector(s);
 $('#footerInfo').innerHTML = 'Créé par <span class="hl">' + CREATOR + '</span> <span class="sep">|</span> Version <span class="hl">' + VERSION + '</span>' //Mettre à jour le pied de page avec le nom du créateur et la version de l'application
 
