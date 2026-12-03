@@ -487,7 +487,6 @@ async function vueAccueil(){
         <div><b>${esc(s.title)}</b> ${s.closed?'<span class="tag">fermé</span>':''}
           <div class="muted">${new Date(s.created_at).toLocaleDateString('fr-CA')}</div></div>
         <button class="jaune" onclick="location.search='?p=${s.id}'">Ouvrir</button>
-        <button class="sec" onclick="modifierOptions('${s.id}')" aria-label="Modifier les options" title="Modifier les options">✏️</button>
         <button class="danger" onclick="supprimer('${s.id}')" aria-label="Supprimer ce sondage" title="Supprimer">✕</button>
       </div>`).join('') : '<p class="muted">Aucun scrutin pour l\'instant.</p>');
   }catch(e){ toast(e.message,true); }
@@ -589,6 +588,7 @@ function rendreResultats(){
       <button class="sec" onclick="basculerFerme()">${s.closed?'🔓 Rouvrir':'🔒 Fermer'}</button>
       <button class="sec" onclick="rafraichir()">⟳ Actualiser</button>
       <button class="btnAuto sec" onclick="basculerAuto()"></button>
+      <button class="sec" onclick="modifierOptions()" aria-label="Modifier les options" title="Modifier les options">✏️</button>
     </div>
   </div>
 
@@ -628,45 +628,60 @@ function exportCSV(){
 }
 
 window.modifierOptions = async function () {
-  if (!CUR?.poll_options?.length) {
-    toast('Aucune option à modifier.', true);
-    return;
-  }
+  try {
+    const pollId = CUR?.id || new URLSearchParams(location.search).get('p');
 
-  const changements = [];
-
-  for (const option of CUR.poll_options) {
-    const texte = prompt('Modifier cette option :', option.label);
-    if (texte === null) return; // Annuler
-
-    const label = texte.trim();
-    if (!label) {
-      toast('Le texte d’une option ne peut pas être vide.', true);
+    if (!pollId) {
+      toast('Impossible de trouver le scrutin à modifier.', true);
       return;
     }
 
-    changements.push({ option, label });
-  }
+    const rows = await api(
+      `/polls?id=eq.${encodeURIComponent(pollId)}&select=id,poll_options(id,label,position)`
+    );
 
-  if (!changements.some(c => c.label !== c.option.label)) {
-    toast('Aucun changement à enregistrer.');
-    return;
-  }
+    if (!rows.length || !rows[0].poll_options?.length) {
+      toast('Aucune option trouvée pour ce scrutin.', true);
+      return;
+    }
 
-  try {
-    for (const { option, label } of changements) {
-      if (label !== option.label) {
-        await api(`/poll_options?id=eq.${option.id}`, {
-          method: 'PATCH',
-          body: { label }
-        });
+    const options = rows[0].poll_options.sort(
+      (a, b) => a.position - b.position
+    );
+
+    const changements = [];
+
+    for (const option of options) {
+      const texte = prompt('Modifier cette option :', option.label);
+      if (texte === null) return;
+
+      const label = texte.trim();
+      if (!label) {
+        toast('Le texte d’une option ne peut pas être vide.', true);
+        return;
       }
+
+      changements.push({ option, label });
+    }
+
+    const modifiees = changements.filter(c => c.label !== c.option.label);
+
+    if (!modifiees.length) {
+      toast('Aucun changement à enregistrer.');
+      return;
+    }
+
+    for (const { option, label } of modifiees) {
+      await api(`/poll_options?id=eq.${encodeURIComponent(option.id)}`, {
+        method: 'PATCH',
+        body: { label }
+      });
     }
 
     toast('Options mises à jour.');
-    await vueResultats(CUR.id);
+    await vueResultats(pollId);
   } catch (e) {
-    toast(e.message, true);
+    toast('Erreur : ' + e.message, true);
   }
 }
 
