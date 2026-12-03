@@ -487,7 +487,7 @@ async function vueAccueil(){
         <div><b>${esc(s.title)}</b> ${s.closed?'<span class="tag">fermé</span>':''}
           <div class="muted">${new Date(s.created_at).toLocaleDateString('fr-CA')}</div></div>
         <button class="jaune" onclick="location.search='?p=${s.id}'">Ouvrir</button>
-        <button class="sec" onclick="modifierOptions('${s.id}')" aria-label="Modifier les options" title="Modifier les options">✏️</button>
+        <button class="sec" onclick="modifierOptions()" aria-label="Modifier les options" title="Modifier les options">✏️</button>
         <button class="danger" onclick="supprimer('${s.id}')" aria-label="Supprimer ce sondage" title="Supprimer">✕</button>
       </div>`).join('') : '<p class="muted">Aucun scrutin pour l\'instant.</p>');
   }catch(e){ toast(e.message,true); }
