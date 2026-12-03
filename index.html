@@ -130,8 +130,8 @@ const CONFIG = {
   INVITE_PASSWORD: '12345678'
 };
 
-const CREATOR = 'MartyBo'; //Nom du créateur à afficher dans le pied de page
-const VERSION = '1.30.1'; //Version de l'application à afficher dans le pied de page
+const CREATOR = 'Martin Beaulieu'; //Nom du créateur à afficher dans le pied de page
+const VERSION = '1.8.1'; //Version de l'application à afficher dans le pied de page
 const $ = s => document.querySelector(s);
 $('#footerInfo').innerHTML = 'Créé par <span class="hl">' + CREATOR + '</span> <span class="sep">|</span> Version <span class="hl">' + VERSION + '</span>' //Mettre à jour le pied de page avec le nom du créateur et la version de l'application
 
@@ -193,8 +193,8 @@ function classer(st){
 function bandeauDe(c, options, kind){
   if(c.etat==='vide') return '<div class="bandeau vide">Aucune réponse pour l’instant.</div>';
   const noms = c.tops.map(i=>esc(libelle(kind,options[i].label))).join(' · ');
-  if(c.etat==='gagnant') return `<div class="bandeau ok">🏆 Option gagnante : <b>${noms}</b></div>`;
-  return `<div class="bandeau eg">⚖️ Égalité, résultat pas encore évident : <b>${noms}</b></div>`;
+  if(c.etat==='gagnant') return `<div class="bandeau ok">🏆 Option populaire : <b>${noms}</b></div>`;
+  return `<div class="bandeau eg">⚖️ Égalité : <b>${noms}</b></div>`;
 }
 
 /* Tableau unique, utilisé par les deux vues */
