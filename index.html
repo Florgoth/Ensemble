@@ -627,19 +627,19 @@ function exportCSV(){
   a.download=s.title.replace(/\W+/g,'_')+'.csv'; a.click();
 }
 
-async function modifierOptions() {
+window.modifierOptions = async function () {
+  if (!CUR?.poll_options?.length) {
+    toast('Aucune option à modifier.', true);
+    return;
+  }
+
   const changements = [];
 
   for (const option of CUR.poll_options) {
-    const nouveauTexte = prompt(
-      'Modifier cette option :',
-      option.label
-    );
+    const texte = prompt('Modifier cette option :', option.label);
+    if (texte === null) return; // Annuler
 
-    // Annuler quitte sans enregistrer les changements préparés.
-    if (nouveauTexte === null) return;
-
-    const label = nouveauTexte.trim();
+    const label = texte.trim();
     if (!label) {
       toast('Le texte d’une option ne peut pas être vide.', true);
       return;
@@ -652,8 +652,6 @@ async function modifierOptions() {
     toast('Aucun changement à enregistrer.');
     return;
   }
-
-  if (!confirm('Enregistrer les nouveaux textes des options ?')) return;
 
   try {
     for (const { option, label } of changements) {
