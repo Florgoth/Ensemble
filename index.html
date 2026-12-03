@@ -242,7 +242,7 @@ const CONFIG = {
 };
 
 const CREATOR = 'Martin Beaulieu'; //Nom du créateur à afficher dans le pied de page
-const VERSION = '1.11.1'; //Version de l'application à afficher dans le pied de page
+const VERSION = '1.12.1'; //Version de l'application à afficher dans le pied de page
 const $ = s => document.querySelector(s);
 $('#footerInfo').innerHTML = 'Créé par <span class="hl">' + CREATOR + '</span> <span class="sep">|</span> Version <span class="hl">' + VERSION + '</span>' //Mettre à jour le pied de page avec le nom du créateur et la version de l'application
 
@@ -628,48 +628,136 @@ function exportCSV(){
   a.download=s.title.replace(/\W+/g,'_')+'.csv'; a.click();
 }
 
-async function modifierOptions() {
-  const changements = [];
-
-  for (const option of CUR.poll_options) {
-    const nouveauTexte = prompt(
-      'Modifier cette option :',
-      option.label
-    );
-
-    // Annuler quitte sans enregistrer les changements préparés.
-    if (nouveauTexte === null) return;
-
-    const label = nouveauTexte.trim();
-    if (!label) {
-      toast('Le texte d’une option ne peut pas être vide.', true);
+window.modifierOptions = async function () {
+  try {
+    const pollId = CUR?.id || new URLSearchParams(location.search).get('p');
+    if (!pollId) {
+      toast('Impossible de trouver le scrutin à modifier.', true);
       return;
     }
 
-    changements.push({ option, label });
-  }
+    const rows = await api(
+      `/polls?id=eq.${encodeURIComponent(pollId)}&select=id,poll_options(id,label,position)`
+    );
 
-  if (!changements.some(c => c.label !== c.option.label)) {
-    toast('Aucun changement à enregistrer.');
-    return;
-  }
-
-  if (!confirm('Enregistrer les nouveaux textes des options ?')) return;
-
-  try {
-    for (const { option, label } of changements) {
-      if (label !== option.label) {
-        await api(`/poll_options?id=eq.${option.id}`, {
-          method: 'PATCH',
-          body: { label }
-        });
-      }
+    if (!rows.length || !rows[0].poll_options?.length) {
+      toast('Aucune option trouvée pour ce scrutin.', true);
+      return;
     }
 
-    toast('Options mises à jour.');
-    await vueResultats(CUR.id);
+    const options = rows[0].poll_options.sort((a, b) => a.position - b.position);
+
+    // Fenêtre modale
+    document.getElementById('modalOptions')?.remove();
+
+    const fond = document.createElement('div');
+    fond.id = 'modalOptions';
+    fond.style.cssText = `
+      position:fixed; inset:0; z-index:9999;
+      background:rgba(0,0,0,.65); display:flex;
+      align-items:center; justify-content:center; padding:16px;
+    `;
+
+    const fenetre = document.createElement('div');
+    fenetre.style.cssText = `
+      background:var(--bg2,#fff); color:var(--txt,#222);
+      width:min(560px,100%); max-height:85vh; overflow:auto;
+      padding:20px; border-radius:12px;
+    `;
+
+    const titre = document.createElement('h2');
+    titre.textContent = 'Modifier les options';
+    fenetre.appendChild(titre);
+
+    const aide = document.createElement('p');
+    aide.className = 'muted';
+    aide.textContent = 'Modifiez seulement les options à corriger.';
+    fenetre.appendChild(aide);
+
+    const champs = options.map(option => {
+      const ligne = document.createElement('div');
+      ligne.style.marginBottom = '12px';
+
+      const label = document.createElement('label');
+      label.textContent = 'Option';
+      label.style.display = 'block';
+
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.value = option.label;
+      input.dataset.id = option.id;
+      input.dataset.original = option.label;
+      input.style.width = '100%';
+
+      ligne.append(label, input);
+      fenetre.appendChild(ligne);
+      return input;
+    });
+
+    const boutons = document.createElement('div');
+    boutons.style.cssText = 'display:flex;justify-content:flex-end;gap:10px;margin-top:18px';
+
+    const annuler = document.createElement('button');
+    annuler.type = 'button';
+    annuler.className = 'sec';
+    annuler.textContent = 'Annuler';
+    annuler.onclick = () => fond.remove();
+
+    const confirmer = document.createElement('button');
+    confirmer.type = 'button';
+    confirmer.textContent = 'Enregistrer';
+    confirmer.onclick = async () => {
+      const changements = champs
+        .map(input => ({
+          id: input.dataset.id,
+          original: input.dataset.original,
+          label: input.value.trim()
+        }))
+        .filter(x => x.label !== x.original);
+
+      if (champs.some(input => !input.value.trim())) {
+        toast('Une option ne peut pas être vide.', true);
+        return;
+      }
+
+      if (!changements.length) {
+        fond.remove();
+        return;
+      }
+
+      confirmer.disabled = true;
+      annuler.disabled = true;
+
+      try {
+        for (const option of changements) {
+          await api(`/poll_options?id=eq.${encodeURIComponent(option.id)}`, {
+            method: 'PATCH',
+            body: { label: option.label }
+          });
+        }
+
+        fond.remove();
+        toast('Options mises à jour.');
+        await vueResultats(pollId);
+      } catch (e) {
+        toast('Erreur : ' + e.message, true);
+        confirmer.disabled = false;
+        annuler.disabled = false;
+      }
+    };
+
+    boutons.append(annuler, confirmer);
+    fenetre.appendChild(boutons);
+    fond.appendChild(fenetre);
+
+    // Fermer en cliquant à l’extérieur
+    fond.onclick = e => {
+      if (e.target === fond) fond.remove();
+    };
+
+    document.body.appendChild(fond);
   } catch (e) {
-    toast(e.message, true);
+    toast('Erreur : ' + e.message, true);
   }
 }
 
