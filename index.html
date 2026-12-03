@@ -722,6 +722,50 @@ async function envoyerReponse(){
     app.innerHTML='<div class="card"><h2>✅ Merci !</h2><p>Votre réponse est enregistrée.</p></div>';
   }catch(e){ toast(e.message,true); btn.disabled=false; }
 }
+async function modifierOptions() {
+  const changements = [];
+
+  for (const option of CUR.poll_options) {
+    const nouveauTexte = prompt(
+      'Modifier cette option :',
+      option.label
+    );
+
+    // Annuler quitte sans enregistrer les changements préparés.
+    if (nouveauTexte === null) return;
+
+    const label = nouveauTexte.trim();
+    if (!label) {
+      toast('Le texte d’une option ne peut pas être vide.', true);
+      return;
+    }
+
+    changements.push({ option, label });
+  }
+
+  if (!changements.some(c => c.label !== c.option.label)) {
+    toast('Aucun changement à enregistrer.');
+    return;
+  }
+
+  if (!confirm('Enregistrer les nouveaux textes des options ?')) return;
+
+  try {
+    for (const { option, label } of changements) {
+      if (label !== option.label) {
+        await api(`/poll_options?id=eq.${option.id}`, {
+          method: 'PATCH',
+          body: { label }
+        });
+      }
+    }
+
+    toast('Options mises à jour.');
+    await vueResultats(CUR.id);
+  } catch (e) {
+    toast(e.message, true);
+  }
+}
 
 /* ================= Démarrage ================= */
 route();
