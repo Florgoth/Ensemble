@@ -256,19 +256,20 @@ const lienVote = id => `${base()}?v=${id}`;
 const lienLecture = id => `${base()}?r=${id}`;
 function toast(m, err){ const t=$('#toast'); t.textContent=m; t.className=err?'err':''; t.style.display='block'; setTimeout(()=>t.style.display='none',3500); }
 function goHome(){ location.href = base(); }
-function libelle(kind, label){
-if (kind === 'dates') {
-  const d = new Date(label);
-  if (!isNaN(d)) {
-    return d.toLocaleDateString('fr-CA', {
-      weekday: 'short',
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric'
-    });
+function libelle(kind, label) {
+  if (kind === 'dates') {
+    // Garde le jour sélectionné, sans conversion de fuseau horaire.
+    const match = String(label).match(/^(\d{4})-(\d{2})-(\d{2})/);
+
+    if (match) {
+      const [, annee, mois, jour] = match;
+      return `${jour}/${mois}/${annee}`;
+    }
   }
-}  return label;
+
+  return label;
 }
+
 function copierChamp(id,btn){
   const champ=document.getElementById(id);
   navigator.clipboard.writeText(champ.value).catch(()=>{champ.select();document.execCommand('copy');});
@@ -627,61 +628,48 @@ function exportCSV(){
   a.download=s.title.replace(/\W+/g,'_')+'.csv'; a.click();
 }
 
-window.modifierOptions = async function () {
+async function modifierOptions() {
+  const changements = [];
+
+  for (const option of CUR.poll_options) {
+    const nouveauTexte = prompt(
+      'Modifier cette option :',
+      option.label
+    );
+
+    // Annuler quitte sans enregistrer les changements préparés.
+    if (nouveauTexte === null) return;
+
+    const label = nouveauTexte.trim();
+    if (!label) {
+      toast('Le texte d’une option ne peut pas être vide.', true);
+      return;
+    }
+
+    changements.push({ option, label });
+  }
+
+  if (!changements.some(c => c.label !== c.option.label)) {
+    toast('Aucun changement à enregistrer.');
+    return;
+  }
+
+  if (!confirm('Enregistrer les nouveaux textes des options ?')) return;
+
   try {
-    const pollId = CUR?.id || new URLSearchParams(location.search).get('p');
-
-    if (!pollId) {
-      toast('Impossible de trouver le scrutin à modifier.', true);
-      return;
-    }
-
-    const rows = await api(
-      `/polls?id=eq.${encodeURIComponent(pollId)}&select=id,poll_options(id,label,position)`
-    );
-
-    if (!rows.length || !rows[0].poll_options?.length) {
-      toast('Aucune option trouvée pour ce scrutin.', true);
-      return;
-    }
-
-    const options = rows[0].poll_options.sort(
-      (a, b) => a.position - b.position
-    );
-
-    const changements = [];
-
-    for (const option of options) {
-      const texte = prompt('Modifier cette option :', option.label);
-      if (texte === null) return;
-
-      const label = texte.trim();
-      if (!label) {
-        toast('Le texte d’une option ne peut pas être vide.', true);
-        return;
+    for (const { option, label } of changements) {
+      if (label !== option.label) {
+        await api(`/poll_options?id=eq.${option.id}`, {
+          method: 'PATCH',
+          body: { label }
+        });
       }
-
-      changements.push({ option, label });
-    }
-
-    const modifiees = changements.filter(c => c.label !== c.option.label);
-
-    if (!modifiees.length) {
-      toast('Aucun changement à enregistrer.');
-      return;
-    }
-
-    for (const { option, label } of modifiees) {
-      await api(`/poll_options?id=eq.${encodeURIComponent(option.id)}`, {
-        method: 'PATCH',
-        body: { label }
-      });
     }
 
     toast('Options mises à jour.');
-    await vueResultats(pollId);
+    await vueResultats(CUR.id);
   } catch (e) {
-    toast('Erreur : ' + e.message, true);
+    toast(e.message, true);
   }
 }
 
